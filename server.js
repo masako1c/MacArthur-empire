@@ -1,5 +1,6 @@
 "use strict";
 const express = require("express");
+const crypto = require("crypto");
 const path = require("path");
 const compression = require("compression");
 const bodyParser = require("body-parser");
@@ -45,6 +46,17 @@ app.use((req, res, next) => {
 app.set("trust proxy", 1);
 app.use(cookieParser());
 
+// パスワードは環境変数 SITE_PASSWORD で設定する。未設定の間は誰もログインできない。
+// ログイン cookie の値はパスワードから作るので、パスワードを変えると全員がログアウトされる。
+const SITE_PASSWORD = process.env.SITE_PASSWORD || "";
+if (!SITE_PASSWORD) console.warn("SITE_PASSWORD is not set: login is disabled");
+const SESSION_TOKEN = crypto.createHmac("sha256", SITE_PASSWORD).update("loginok").digest("hex");
+
+function safeEqual(a, b) {
+    const hash = (v) => crypto.createHash("sha256").update(String(v)).digest();
+    return crypto.timingSafeEqual(hash(a), hash(b));
+}
+
 // 「アドレスバーで開いた」「リンクをクリックした」など、画面を表示するためのリクエストかどうか
 function isPageNavigation(req) {
     if (req.get("sec-fetch-mode") === "navigate") return true; // ブラウザのページ移動
@@ -61,7 +73,7 @@ function isPageNavigation(req) {
 //    それ以外はすべてログインが必要で、未ログインなら /login へ飛ばす。
 app.use((req, res, next) => {
     if (isPublicPath(req.path)) return next();
-    if (req.cookies.loginok === "ok") return next();
+    if (SITE_PASSWORD && safeEqual(req.cookies.loginok || "", SESSION_TOKEN)) return next();
 
     // リダイレクトや 401 をブラウザ/CDN にキャッシュさせない
     res.set("Cache-Control", "no-store");
@@ -91,6 +103,22 @@ app.use("/tools", require("./routes/tools"));
 app.use("/other", require("./routes/other"));
 app.use("/wakams", require("./routes/music"));
 app.use("/blog", require("./routes/blog"));
+
+app.post('/login', (req, res) => {
+    if (!SITE_PASSWORD || !safeEqual(req.body.password || "", SITE_PASSWORD)) {
+        return res.status(401).json({ error: "invalid password" });
+    }
+    // 他のサイトのiframeに埋め込まれても保持されるように、HTTPSでは SameSite=None; Secure を付ける。
+    // Partitioned 版も併せて発行する (第三者cookieが制限されていても、埋め込み内で保存されやすい)
+    const base = { path: "/", maxAge: 31536000 * 1000, httpOnly: true };
+    if (req.secure) {
+        res.cookie("loginok", SESSION_TOKEN, { ...base, sameSite: "none", secure: true });
+        res.cookie("loginok", SESSION_TOKEN, { ...base, sameSite: "none", secure: true, partitioned: true });
+    } else {
+        res.cookie("loginok", SESSION_TOKEN, base);
+    }
+    res.json({ ok: true });
+});
 
 app.get('/login', (req, res) => {
     res.render('home/login');
