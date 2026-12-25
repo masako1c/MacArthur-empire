@@ -124,7 +124,7 @@ html.wkt-open{overflow:hidden}
         nav.id = "wktNav";
         nav.setAttribute("aria-label", "メインメニュー");
         nav.tabIndex = -1;
-        nav.innerHTML = `<div class="wkt-nav-head"><span>わかめtube Plus</span><button type="button" class="wkt-nav-x" aria-label="メニューを閉じる">${svg(ICON.x)}</button></div>`
+        nav.innerHTML = `<div class="wkt-nav-head"><span>マッカーサー帝国</span><button type="button" class="wkt-nav-x" aria-label="メニューを閉じる">${svg(ICON.x)}</button></div>`
             + ITEMS.map(i => i
                 ? `<a class="wkt-nav-link" href="${i[0]}" title="${i[1]}"${i[0] === path ? ' aria-current="page"' : ""}>${svg(ICON[i[2]])}<span>${i[1]}</span></a>`
                 : '<div class="wkt-nav-sep"></div>').join("");
@@ -142,7 +142,7 @@ html.wkt-open{overflow:hidden}
         const brand = document.createElement("a");
         brand.className = "wkt-brand";
         brand.href = "/wkt";
-        brand.textContent = "わかめtube Plus";
+        brand.textContent = "マッカーサー帝国";
         let slot = h.querySelector(".wkt-hdr-left");
         if (!slot) { slot = document.createElement("div"); slot.className = "wkt-hdr-left"; h.prepend(slot); }
         slot.prepend(btn, brand);

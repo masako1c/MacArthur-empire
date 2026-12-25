@@ -12,7 +12,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="robots" content="noindex, nofollow" />
-  <title>ログイン</title>
+  <title>ログイン - マッカーサー帝国</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -47,7 +47,7 @@
       <div id="loginCard" class="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 transition duration-300">
         <div class="flex items-center space-x-3 mb-6">
           <img src="https://upload.wikimedia.org/wikipedia/commons/1/19/Google_Classroom_Logo.svg" alt="Logo" class="w-10 h-10">
-          <h1 class="text-xl font-semibold tracking-wide" id="titleText">統合学習支援ポータル</h1>
+          <h1 class="text-xl font-semibold tracking-wide" id="titleText">マッカーサー帝国</h1>
         </div>
         <form id="loginForm" class="space-y-5">
           <div>
@@ -67,9 +67,6 @@
               サインイン
           </button>
         </form>
-        <div class="mt-4 text-center">
-          <button onclick="guestLogin()" class="text-blue-500 text-sm underline">ゲストとしてログイン</button>
-        </div>
         <div id="loadingSpinner" class="hidden mt-4 flex justify-center">
           <div class="w-6 h-6 border-4 border-blue-300 border-t-blue-600 rounded-full animate-spin"></div>
         </div>
@@ -86,26 +83,15 @@
     </div>
   </div>
   <script>
-    // ログイン済みの印(cookie)を作る。他のサイトのiframeに埋め込まれても保持されるように、HTTPSでは SameSite=None; Secure を付ける。
-    // Partitioned 版も併せて作る (ブラウザが第三者cookieを制限していても、埋め込み内で保存されやすい)
-    function setLoginCookie() {
-      const base = "loginok=ok; path=/; max-age=31536000";
-      if (location.protocol !== "https:") { document.cookie = base; return; }
-      document.cookie = base + "; SameSite=None; Secure";
-      document.cookie = base + "; SameSite=None; Secure; Partitioned";
-    }
-
-    const correctPassword = "wakame";
-
     const lang = {
       ja: {
-        title: "統合学習支援ポータル",
+        title: "マッカーサー帝国",
         label: "認証コード",
         button: "サインイン",
         error: "コードが違います。再確認してください。"
       },
       en: {
-        title: "Integrated Learning Portal",
+        title: "マッカーサー帝国",
         label: "Access Code",
         button: "Sign In",
         error: "Invalid code. Please try again."
@@ -133,59 +119,27 @@
       error.classList.add("hidden");
       touchId.classList.add("hidden");
 
-      setTimeout(() => {
-        if (enteredPassword === correctPassword) {
-          touchId.classList.remove("hidden");
-          spinner.classList.add("hidden");
+      // パスワードの確認はサーバー側で行う (ログイン用の cookie もサーバーが発行する)
+      fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ password: enteredPassword })
+      }).then((res) => {
+        if (!res.ok) throw new Error(res.status);
+        touchId.classList.remove("hidden");
+        spinner.classList.add("hidden");
+        setTimeout(() => {
+          document.getElementById("loginCard").classList.add("opacity-0");
           setTimeout(() => {
-            setLoginCookie();
-            document.getElementById("loginCard").classList.add("opacity-0");
-            setTimeout(() => {
-              window.location.href = "/wkt";
-            }, 500);
-          }, 1500);
-        } else {
-          spinner.classList.add("hidden");
-          error.classList.remove("hidden");
-        }
-      }, 1200);
+            window.location.href = "/wkt";
+          }, 500);
+        }, 1500);
+      }).catch(() => {
+        spinner.classList.add("hidden");
+        error.classList.remove("hidden");
+      });
     });
 
-    function guestLogin() {
-      const steps = [
-        "訪問者IDを確認中...",
-        "ネットワーク環境をスキャン中...",
-        "一時セッションを生成中...",
-        "セキュリティポリシーに同意を確認..."
-      ];
-      let i = 0;
-      const error = document.getElementById("errorMsg");
-      error.classList.add("hidden");
-      const spinner = document.getElementById("loadingSpinner");
-      const touchId = document.getElementById("touchIdFake");
-      const loginCard = document.getElementById("loginCard");
-
-      spinner.classList.remove("hidden");
-      touchId.classList.remove("hidden");
-
-      function nextStep() {
-        if (i < steps.length) {
-          touchId.innerHTML = `<p>${steps[i]}</p>`;
-          i++;
-          setTimeout(nextStep, 1000);
-        } else {
-          touchId.innerHTML = "<p>ログイン処理中...</p>";
-          setTimeout(() => {
-            setLoginCookie();
-            loginCard.classList.add("opacity-0");
-            setTimeout(() => {
-              window.location.href = "/wkt";
-            }, 500);
-          }, 1000);
-        }
-      }
-      nextStep();
-    }
   </script>
 </body>
 </html>
