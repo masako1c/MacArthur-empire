@@ -112,8 +112,6 @@ html.wkt-open{overflow:hidden}
     const ITEMS = [
         ["/wkt", "ホーム", "home"], ["/wkt/trend", "トレンド", "trend"], ["/wkt/cl/fav", "お気に入り", "star"],
         ["/wkt/cl/history", "閲覧履歴", "clock"], ["/wkt/cl/shistory", "検索履歴", "search"],
-        null,
-        ["/blog/b/wkthelp", "ヘルプ", "help"], ["/blog/b/stats", "稼働状況", "pulse"], ["/blog/b/form", "お問い合わせ", "mail"],
     ];
 
     document.addEventListener("DOMContentLoaded", () => {

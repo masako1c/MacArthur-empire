@@ -85,24 +85,9 @@ app.use((req, res, next) => {
     res.redirect(302, "/login");
 });
 
-app.get('/', (req, res) => {
-  if (req.query.r === 'y') {
-    res.render("home/index");
-  } else {
-    res.redirect('/wkt');
-  }
-});
-
-app.get('/app', (req, res) => {
-  res.render("app/list");
-});
+app.get('/', (req, res) => res.redirect('/wkt'));
 
 app.use("/wkt", require("./routes/wakametube"));
-app.use("/game", require("./routes/game"));
-app.use("/tools", require("./routes/tools"));
-app.use("/other", require("./routes/other"));
-app.use("/wakams", require("./routes/music"));
-app.use("/blog", require("./routes/blog"));
 
 app.post('/login', (req, res) => {
     if (!SITE_PASSWORD || !safeEqual(req.body.password || "", SITE_PASSWORD)) {
@@ -144,8 +129,6 @@ app.get('/hashtag/:des', (req, res) => {
   const des = req.params.des;
   res.redirect(`/wkt/s?q=${des}`);
 });
-
-app.use("/sandbox", require("./routes/sandbox"));
 
 app.use((req, res) => {
   res.status(404).render("error.ejs", {
